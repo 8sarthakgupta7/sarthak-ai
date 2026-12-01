@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { supabase } from "../lib/supabase";
+import { useAuth } from "../context/AuthContext";
 
 const LEVELS = [
   { level: 1, title: "SDG Explorer", emoji: "🌱", min: 0 },
@@ -21,7 +23,6 @@ const SDGS = [
   { id: 11, name: "Sustainable Cities", emoji: "🟠", bar: "bg-orange-500" },
 ];
 
-// Verification levels from the project design: XP is scaled by how well an action is verified
 const VERIFY = {
   1: { label: "Self Report", mult: 0.5 },
   2: { label: "Evidence", mult: 1 },
@@ -103,7 +104,6 @@ const MISSIONS = [
   },
 ];
 
-const START_XP = 0;
 const START_COUNTS = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 8: 0, 11: 0 };
 const BADGE_TARGET = 3;
 
@@ -126,10 +126,60 @@ function getLevel(xp) {
 }
 
 function Missions() {
-  const [xp, setXp] = useState(START_XP);
+  const { user } = useAuth();
+  const [xp, setXp] = useState(0);
+  const [streak, setStreak] = useState(0);
   const [counts, setCounts] = useState(START_COUNTS);
   const [status, setStatus] = useState({});
   const [toast, setToast] = useState("");
+  const [loadingData, setLoadingData] = useState(false);
+
+  // Load saved progress from Supabase when logged in
+  useEffect(() => {
+    if (!user) {
+      setXp(0);
+      setStreak(0);
+      setCounts(START_COUNTS);
+      setStatus({});
+      return;
+    }
+
+    const loadUserProgress = async () => {
+      setLoadingData(true);
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("xp, streak")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      const { data: completions } = await supabase
+        .from("mission_completions")
+        .select("mission_id, xp_earned, sdg_tags")
+        .eq("user_id", user.id);
+
+      const newCounts = { ...START_COUNTS };
+      const newStatus = {};
+      let totalXp = 0;
+
+      if (completions) {
+        completions.forEach((c) => {
+          newStatus[c.mission_id] = "done";
+          totalXp += c.xp_earned || 0;
+          (c.sdg_tags || []).forEach((sdgId) => {
+            newCounts[sdgId] = (newCounts[sdgId] || 0) + 1;
+          });
+        });
+      }
+
+      setXp(profile?.xp ?? totalXp);
+      setStreak(profile?.streak ?? (completions?.length > 0 ? 1 : 0));
+      setCounts(newCounts);
+      setStatus(newStatus);
+      setLoadingData(false);
+    };
+
+    loadUserProgress();
+  }, [user]);
 
   const current = getLevel(xp);
   const next = LEVELS.find((l) => l.level === current.level + 1);
@@ -140,35 +190,89 @@ function Missions() {
   const allSeven = SDGS.every((s) => counts[s.id] > 0);
   const doneCount = Object.values(status).filter((s) => s === "done").length;
 
+  const showToast = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(""), 3500);
+  };
+
   const accept = (id) => {
     setStatus({ ...status, [id]: "accepted" });
   };
 
-  const complete = (m) => {
+  const complete = async (m) => {
     const gained = Math.round(m.xp * VERIFY[m.verify].mult);
     const oldLevel = getLevel(xp).level;
     const newXp = xp + gained;
+    const newLevel = getLevel(newXp);
+    const newStreak = Math.max(streak, 1);
+
+    if (user) {
+      // Ensure profile row exists before inserting mission_completions (FK constraint)
+      const { error: profileError } = await supabase.from("profiles").upsert(
+        {
+          id: user.id,
+          name: user.email?.split("@")[0] || "User",
+          role: "citizen",
+          xp: newXp,
+          level: newLevel.level,
+          streak: newStreak,
+        },
+        { onConflict: "id" },
+      );
+
+      if (profileError) {
+        showToast("Error saving profile: " + profileError.message);
+        return;
+      }
+
+      const { error: missionError } = await supabase
+        .from("mission_completions")
+        .insert({
+          user_id: user.id,
+          mission_id: m.id,
+          mission_title: m.title,
+          xp_earned: gained,
+          sdg_tags: m.sdgs,
+        });
+
+      if (missionError) {
+        showToast("Error saving mission: " + missionError.message);
+        return;
+      }
+    }
+
     const newCounts = { ...counts };
     m.sdgs.forEach((id) => {
       newCounts[id] = (newCounts[id] || 0) + 1;
     });
     setXp(newXp);
+    setStreak(newStreak);
     setCounts(newCounts);
     setStatus({ ...status, [m.id]: "done" });
-    const newLevel = getLevel(newXp);
-    setToast(
+
+    showToast(
       newLevel.level > oldLevel
         ? "Level up! You are now " + newLevel.title + " (+" + gained + " XP)"
-        : "Mission complete! +" + gained + " XP",
+        : "Mission saved! +" + gained + " XP",
     );
-    setTimeout(() => setToast(""), 3500);
   };
 
-  const resetDemo = () => {
-    setXp(START_XP);
+  const resetDemo = async () => {
+    if (user) {
+      await supabase
+        .from("mission_completions")
+        .delete()
+        .eq("user_id", user.id);
+      await supabase
+        .from("profiles")
+        .update({ xp: 0, level: 1, streak: 0 })
+        .eq("id", user.id);
+    }
+    setXp(0);
+    setStreak(0);
     setCounts(START_COUNTS);
     setStatus({});
-    setToast("");
+    showToast("Progress reset");
   };
 
   return (
@@ -196,8 +300,23 @@ function Missions() {
       </section>
 
       <div className="max-w-5xl mx-auto px-4 py-10 space-y-10">
+        {!user && (
+          <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <p className="text-sm text-blue-900">
+              You are in preview mode. <strong>Login</strong> to save your XP
+              and completed missions permanently in the database.
+            </p>
+            <Link
+              to="/login"
+              className="bg-blue-900 text-white text-xs font-semibold px-4 py-2 rounded-lg hover:bg-blue-800 whitespace-nowrap"
+            >
+              Login to Save Progress →
+            </Link>
+          </div>
+        )}
+
         {/* Profile Card */}
-        <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 md:p-8 grid grid-cols-1 md:grid-cols-3 gap-6 -mt-20 relative">
+        <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 md:p-8 grid grid-cols-1 md:grid-cols-3 gap-6 -mt-16 relative">
           <div className="md:col-span-2">
             <div className="flex items-center gap-4 mb-5">
               <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-900 to-green-600 flex items-center justify-center text-3xl">
@@ -205,7 +324,7 @@ function Missions() {
               </div>
               <div>
                 <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">
-                  Level {current.level}
+                  Level {current.level} {loadingData && "· Syncing..."}
                 </p>
                 <h2 className="text-2xl font-bold text-blue-900">
                   {current.title}
@@ -232,17 +351,21 @@ function Missions() {
           <div className="grid grid-cols-2 md:grid-cols-1 gap-3">
             <div className="bg-orange-50 rounded-2xl p-4 text-center">
               <div className="text-2xl">🔥</div>
-              <div className="font-bold text-orange-700">0 week streak</div>
+              <div className="font-bold text-orange-700">
+                {streak} week streak
+              </div>
               <div className="text-xs text-orange-600">
-                Complete a mission to start
+                {streak > 0 ? "Keep it going!" : "Complete a mission to start"}
               </div>
             </div>
             <div className="bg-green-50 rounded-2xl p-4 text-center">
               <div className="text-2xl">✅</div>
               <div className="font-bold text-green-700">
-                {doneCount} done this session
+                {doneCount} completed
               </div>
-              <div className="text-xs text-green-600">Missions completed</div>
+              <div className="text-xs text-green-600">
+                {user ? "Saved to your profile" : "This session"}
+              </div>
             </div>
           </div>
         </div>
@@ -261,7 +384,7 @@ function Missions() {
               <div key={s.id} className="flex items-center gap-3">
                 <div className="w-44 text-sm font-medium text-blue-900 flex items-center gap-2 shrink-0">
                   <span>{s.emoji}</span>
-                  <span>SDG {s.id}</span>
+                  <span className="whitespace-nowrap">SDG {s.id}</span>
                   <span className="text-gray-400 text-xs hidden sm:inline">
                     {s.name}
                   </span>
@@ -277,7 +400,8 @@ function Missions() {
                   ></div>
                 </div>
                 <div className="w-24 text-right text-sm text-gray-600">
-                  {counts[s.id]} activities
+                  {counts[s.id]}{" "}
+                  {counts[s.id] === 1 ? "activity" : "activities"}
                 </div>
               </div>
             ))}
@@ -300,7 +424,7 @@ function Missions() {
               onClick={resetDemo}
               className="text-xs font-semibold text-gray-500 hover:text-blue-900 underline shrink-0"
             >
-              Reset demo
+              Reset progress
             </button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -370,11 +494,6 @@ function Missions() {
               );
             })}
           </div>
-          <p className="text-xs text-gray-400 mt-4">
-            Demo mode: submitting instantly awards XP. In the full version an
-            NGO or partner confirms participation, and evidence such as photos
-            is reviewed before XP is added.
-          </p>
         </section>
 
         {/* Badges */}
