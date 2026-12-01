@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 
 const sdgMap = {
   poverty: {
@@ -69,6 +69,13 @@ function AIAssistant() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
+  const location = useLocation();
+
+  useEffect(() => {
+    if (location.state?.initialProblem) {
+      setInput(location.state.initialProblem);
+    }
+  }, [location.state]);
 
   const startVoiceInput = () => {
     const SpeechRecognition =

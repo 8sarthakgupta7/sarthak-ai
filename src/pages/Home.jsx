@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
 const sdgModules = [
   {
@@ -74,6 +75,18 @@ const stats = [
 ];
 
 function Home() {
+  const [query, setQuery] = useState("");
+  const navigate = useNavigate();
+
+  const handleHeroSearch = (e) => {
+    e.preventDefault();
+    if (query.trim()) {
+      navigate("/ai-assist", { state: { initialProblem: query.trim() } });
+    } else {
+      navigate("/ai-assist");
+    }
+  };
+
   return (
     <div className="bg-white">
       {/* Hero Section */}
@@ -91,21 +104,29 @@ function Home() {
           </p>
 
           {/* AI Search Bar */}
-          <div className="flex flex-col sm:flex-row gap-3 max-w-2xl mx-auto">
+          <form
+            onSubmit={handleHeroSearch}
+            className="flex flex-col sm:flex-row gap-3 max-w-2xl mx-auto"
+          >
             <div className="flex-1 relative">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-lg">
                 🔍
               </span>
               <input
                 type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
                 placeholder="e.g. I need help with my daughter's education..."
                 className="w-full pl-11 pr-5 py-4 rounded-xl text-gray-800 text-base outline-none shadow-lg border-2 border-white bg-white focus:border-green-400 transition-all placeholder-gray-400"
               />
             </div>
-            <button className="bg-green-500 hover:bg-green-400 text-white px-8 py-4 rounded-xl font-semibold transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5">
+            <button
+              type="submit"
+              className="bg-green-500 hover:bg-green-400 text-white px-8 py-4 rounded-xl font-semibold transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5"
+            >
               🤖 Get Help
             </button>
-          </div>
+          </form>
 
           <p className="text-blue-300 text-sm mt-4">
             Powered by AI — understands your need and finds the right support
@@ -184,9 +205,12 @@ function Home() {
                 Find welfare schemes, NGOs, healthcare, education, jobs, and
                 community support tailored to your situation.
               </p>
-              <button className="bg-blue-900 text-white px-6 py-3 rounded-xl font-medium hover:bg-blue-800 transition-colors">
+              <Link
+                to="/ai-assist"
+                className="inline-block bg-blue-900 text-white px-6 py-3 rounded-xl font-medium hover:bg-blue-800 transition-colors"
+              >
                 Get Support →
-              </button>
+              </Link>
             </div>
 
             <div className="bg-green-50 border-2 border-green-200 rounded-2xl p-8 text-left hover:shadow-lg transition-shadow">
@@ -198,9 +222,12 @@ function Home() {
                 Donate, volunteer, offer skills, list resources, or join
                 missions — your contribution creates real impact.
               </p>
-              <button className="bg-green-600 text-white px-6 py-3 rounded-xl font-medium hover:bg-green-700 transition-colors">
+              <Link
+                to="/missions"
+                className="inline-block bg-green-600 text-white px-6 py-3 rounded-xl font-medium hover:bg-green-700 transition-colors"
+              >
                 Start Contributing →
-              </button>
+              </Link>
             </div>
           </div>
         </div>
