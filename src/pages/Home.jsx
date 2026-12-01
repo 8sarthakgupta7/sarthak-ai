@@ -206,7 +206,7 @@ function Home() {
                 community support tailored to your situation.
               </p>
               <Link
-                to="/ai-assist"
+                to="/get-support"
                 className="inline-block bg-blue-900 text-white px-6 py-3 rounded-xl font-medium hover:bg-blue-800 transition-colors"
               >
                 Get Support →
@@ -223,7 +223,7 @@ function Home() {
                 missions — your contribution creates real impact.
               </p>
               <Link
-                to="/missions"
+                to="/contribute"
                 className="inline-block bg-green-600 text-white px-6 py-3 rounded-xl font-medium hover:bg-green-700 transition-colors"
               >
                 Start Contributing →

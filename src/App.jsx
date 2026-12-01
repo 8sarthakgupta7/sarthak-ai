@@ -16,6 +16,8 @@ import SDG11 from "./pages/sdg11/SDG11";
 import Login from "./pages/Login";
 import Missions from "./pages/Missions";
 import NGODirectory from "./pages/NGODirectory";
+import GetSupport from "./pages/GetSupport";
+import Contribute from "./pages/Contribute";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -48,6 +50,8 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/missions" element={<Missions />} />
             <Route path="/ngos" element={<NGODirectory />} />
+            <Route path="/get-support" element={<GetSupport />} />
+            <Route path="/contribute" element={<Contribute />} />
           </Routes>
         </main>
         <Footer />
