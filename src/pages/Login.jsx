@@ -66,23 +66,31 @@ function Login() {
     setError("");
 
     if (isSignup) {
+      const cleanName = name.trim();
       const { data, error: signUpError } = await supabase.auth.signUp({
         email,
         password,
+        options: {
+          data: {
+            name: cleanName,
+            full_name: cleanName,
+            role,
+          },
+        },
       });
       if (signUpError) {
         setError(signUpError.message);
         setLoading(false);
         return;
       }
-      if (data.user) {
-        await supabase.from("profiles").insert({
+      if (data.user && data.session) {
+        await supabase.from("profiles").upsert({
           id: data.user.id,
-          name,
+          name: cleanName,
           role,
           xp: 0,
           level: 1,
-          streak: 0,
+          streak: 1,
         });
       }
       setDone(true);
