@@ -330,40 +330,58 @@ function SDG1() {
           {/* How to Help */}
           {activeTab === "howtohelp" && (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              {[
-                {
-                  emoji: "💰",
-                  title: "Donate",
-                  desc: "Contribute money to verified NGOs working on poverty alleviation",
-                  action: "Find NGOs to Donate",
-                },
-                {
-                  emoji: "🤝",
-                  title: "Volunteer",
-                  desc: "Give your time and skills to help communities in need",
-                  action: "Browse Opportunities",
-                },
-                {
-                  emoji: "📢",
-                  title: "Spread Awareness",
-                  desc: "Share information about welfare schemes with those who need them",
-                  action: "Share SarthakAI",
-                },
-              ].map((item, i) => (
-                <div
-                  key={i}
-                  className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 text-center"
+              <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 text-center">
+                <div className="text-4xl mb-4">💰</div>
+                <h3 className="font-bold text-blue-900 mb-2">Donate</h3>
+                <p className="text-gray-600 text-sm mb-5 leading-relaxed">
+                  Contribute money to verified NGOs working on poverty
+                  alleviation
+                </p>
+                <Link
+                  to="/ngos"
+                  className="block w-full bg-red-600 text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-red-700 transition-colors"
                 >
-                  <div className="text-4xl mb-4">{item.emoji}</div>
-                  <h3 className="font-bold text-blue-900 mb-2">{item.title}</h3>
-                  <p className="text-gray-600 text-sm mb-5 leading-relaxed">
-                    {item.desc}
-                  </p>
-                  <button className="w-full bg-red-600 text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-red-700 transition-colors">
-                    {item.action}
-                  </button>
-                </div>
-              ))}
+                  Find NGOs to Donate
+                </Link>
+              </div>
+
+              <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 text-center">
+                <div className="text-4xl mb-4">🤝</div>
+                <h3 className="font-bold text-blue-900 mb-2">Volunteer</h3>
+                <p className="text-gray-600 text-sm mb-5 leading-relaxed">
+                  Give your time and skills to help communities in need
+                </p>
+                <Link
+                  to="/contribute"
+                  className="block w-full bg-red-600 text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-red-700 transition-colors"
+                >
+                  Browse Opportunities
+                </Link>
+              </div>
+
+              <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 text-center">
+                <div className="text-4xl mb-4">📢</div>
+                <h3 className="font-bold text-blue-900 mb-2">
+                  Spread Awareness
+                </h3>
+                <p className="text-gray-600 text-sm mb-5 leading-relaxed">
+                  Share information about welfare schemes with those who need
+                  them
+                </p>
+                <a
+                  href={
+                    "https://wa.me/?text=" +
+                    encodeURIComponent(
+                      "🌍 Explore government welfare schemes and verified NGOs on SarthakAI: https://sarthakai-sdg.vercel.app/",
+                    )
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block w-full bg-red-600 text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-red-700 transition-colors"
+                >
+                  Share SarthakAI
+                </a>
+              </div>
             </div>
           )}
         </div>

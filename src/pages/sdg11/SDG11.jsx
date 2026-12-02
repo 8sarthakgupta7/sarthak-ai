@@ -1,5 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { supabase } from "../lib/supabase";
+import { useAuth } from "../context/AuthContext";
+import { supabase } from "../../lib/supabase";
+import { useAuth } from "../../context/AuthContext";
 
 const schemes = [
   {
@@ -101,23 +105,74 @@ const stats = [
 ];
 
 function SDG11() {
+  const { user } = useAuth();
   const [activeTab, setActiveTab] = useState("report");
   const [selectedIssue, setSelectedIssue] = useState("");
   const [location, setLocation] = useState("");
   const [description, setDescription] = useState("");
-  const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [submittedId, setSubmittedId] = useState(null);
+  const [recentReports, setRecentReports] = useState([]);
 
-  const handleSubmit = () => {
-    if (selectedIssue && location && description) {
-      setSubmitted(true);
+  const loadReports = async () => {
+    const { data } = await supabase
+      .from("civic_reports")
+      .select("id, issue_type, location, description, status, created_at")
+      .order("created_at", { ascending: false })
+      .limit(6);
+
+    if (data) setRecentReports(data);
+  };
+
+  useEffect(() => {
+    loadReports();
+  }, []);
+
+  const handleSubmit = async () => {
+    if (!selectedIssue || !location.trim() || !description.trim()) return;
+    setSubmitting(true);
+    setError("");
+
+    const { data, error: dbError } = await supabase
+      .from("civic_reports")
+      .insert({
+        user_id: user?.id || null,
+        issue_type: selectedIssue,
+        location: location.trim(),
+        description: description.trim(),
+        status: "Submitted",
+      })
+      .select("id")
+      .single();
+
+    if (dbError) {
+      setError("Could not submit report: " + dbError.message);
+      setSubmitting(false);
+      return;
     }
+
+    setSubmittedId(data?.id || Math.floor(10000 + Math.random() * 90000));
+    setSubmitting(false);
+    loadReports();
   };
 
   const handleReset = () => {
-    setSubmitted(false);
+    setSubmittedId(null);
     setSelectedIssue("");
     setLocation("");
     setDescription("");
+    setError("");
+  };
+
+  const sharePlatform = () => {
+    const text =
+      "🌍 Check out SarthakAI — an AI-powered platform connecting citizens to welfare schemes, NGOs, and civic reporting across 7 UN SDGs: https://sarthakai-sdg.vercel.app/";
+    window.open(
+      "https://wa.me/?text=" + encodeURIComponent(text),
+      "_blank",
+      "noopener,noreferrer",
+    );
   };
 
   return (
@@ -173,16 +228,16 @@ function SDG11() {
           </div>
 
           {activeTab === "report" && (
-            <div>
-              {submitted ? (
+            <div className="space-y-8">
+              {submittedId ? (
                 <div className="bg-white rounded-3xl p-10 text-center shadow-sm border border-gray-100">
                   <div className="text-6xl mb-4">✅</div>
                   <h2 className="text-2xl font-bold text-blue-900 mb-2">
-                    Issue Reported!
+                    Issue Reported & Saved!
                   </h2>
                   <div className="bg-orange-50 rounded-2xl p-4 mb-6 inline-block">
                     <p className="text-orange-800 font-bold text-lg">
-                      Report ID: #SDG11-83591
+                      Report ID: #SDG11-{submittedId}
                     </p>
                   </div>
                   <div className="space-y-3 text-left max-w-sm mx-auto mb-8">
@@ -216,9 +271,15 @@ function SDG11() {
                   <h2 className="text-xl font-bold text-blue-900 mb-2">
                     Report a Civic Issue
                   </h2>
-                  <p className="text-gray-500 text-sm mb-8">
+                  <p className="text-gray-500 text-sm mb-6">
                     Select the issue type, add location and description.
                   </p>
+
+                  {error && (
+                    <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl mb-5">
+                      {error}
+                    </div>
+                  )}
 
                   <div className="mb-6">
                     <label className="block text-sm font-semibold text-gray-700 mb-3">
@@ -228,6 +289,7 @@ function SDG11() {
                       {issueCategories.map((cat, i) => (
                         <button
                           key={i}
+                          type="button"
                           onClick={() => setSelectedIssue(cat.label)}
                           className={`p-3 rounded-xl border-2 text-left transition-all ${selectedIssue === cat.label ? "border-orange-500 bg-orange-50" : cat.color + " border"}`}
                         >
@@ -274,7 +336,8 @@ function SDG11() {
                           AI Classification
                         </p>
                         <p className="text-xs text-orange-600 mt-0.5">
-                          Tagged as: SDG 11 — Sustainable Cities
+                          Tagged as: SDG 11 — Sustainable Cities (
+                          {selectedIssue})
                         </p>
                       </div>
                     </div>
@@ -282,11 +345,51 @@ function SDG11() {
 
                   <button
                     onClick={handleSubmit}
-                    disabled={!selectedIssue || !location || !description}
+                    disabled={
+                      submitting ||
+                      !selectedIssue ||
+                      !location.trim() ||
+                      !description.trim()
+                    }
                     className="w-full bg-gradient-to-r from-orange-500 to-amber-500 text-white py-4 rounded-xl font-semibold hover:opacity-90 transition-all shadow-md disabled:opacity-40 disabled:cursor-not-allowed"
                   >
-                    Submit Report
+                    {submitting ? "Submitting Report..." : "Submit Report"}
                   </button>
+                </div>
+              )}
+
+              {/* Live Community Civic Reports Feed */}
+              {recentReports.length > 0 && (
+                <div>
+                  <h3 className="text-xl font-bold text-blue-900 mb-1">
+                    📢 Recent Civic Reports
+                  </h3>
+                  <p className="text-gray-500 text-sm mb-4">
+                    Live issues reported by citizens and saved to our database.
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {recentReports.map((rep) => (
+                      <div
+                        key={rep.id}
+                        className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100"
+                      >
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <span className="bg-orange-100 text-orange-800 text-xs font-semibold px-2.5 py-1 rounded-full">
+                            {rep.issue_type}
+                          </span>
+                          <span className="bg-blue-50 text-blue-800 text-xs font-medium px-2.5 py-1 rounded-full">
+                            {rep.status || "Submitted"}
+                          </span>
+                        </div>
+                        <p className="font-semibold text-blue-900 text-sm">
+                          📍 {rep.location}
+                        </p>
+                        <p className="text-gray-600 text-xs mt-1.5 leading-relaxed">
+                          {rep.description}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
@@ -391,21 +494,21 @@ function SDG11() {
                   title: "Green Initiatives",
                   desc: "Join tree plantation drives in your area",
                   action: "Join Now",
-                  disabled: false,
+                  path: "/contribute",
                 },
                 {
                   emoji: "🤝",
                   title: "Volunteer",
                   desc: "Join community clean-up drives and civic activities",
                   action: "Volunteer",
-                  disabled: false,
+                  path: "/missions",
                 },
                 {
                   emoji: "📢",
                   title: "Spread Awareness",
                   desc: "Share SarthakAI with your community",
                   action: "Share",
-                  disabled: false,
+                  onClick: sharePlatform,
                 },
               ].map((item, i) => (
                 <div
@@ -415,12 +518,22 @@ function SDG11() {
                   <div className="text-4xl mb-4">{item.emoji}</div>
                   <h3 className="font-bold text-blue-900 mb-2">{item.title}</h3>
                   <p className="text-gray-600 text-sm mb-5">{item.desc}</p>
-                  <button
-                    disabled={item.disabled}
-                    className={`w-full py-2.5 rounded-xl text-sm font-semibold text-white transition-colors ${item.disabled ? "bg-gray-300 cursor-not-allowed" : "bg-orange-500 hover:bg-orange-600"}`}
-                  >
-                    {item.action}
-                  </button>
+                  {item.path ? (
+                    <Link
+                      to={item.path}
+                      className="block w-full py-2.5 rounded-xl text-sm font-semibold text-white bg-orange-500 hover:bg-orange-600 transition-colors"
+                    >
+                      {item.action}
+                    </Link>
+                  ) : (
+                    <button
+                      disabled={item.disabled}
+                      onClick={item.onClick}
+                      className={`w-full py-2.5 rounded-xl text-sm font-semibold text-white transition-colors ${item.disabled ? "bg-gray-300 cursor-not-allowed" : "bg-orange-500 hover:bg-orange-600"}`}
+                    >
+                      {item.action}
+                    </button>
+                  )}
                 </div>
               ))}
             </div>

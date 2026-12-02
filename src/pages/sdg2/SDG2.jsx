@@ -136,7 +136,12 @@ function SDG2() {
                 we'll connect you to nearby shelters.
               </p>
               <button className="w-full bg-yellow-500 text-white py-3 rounded-xl font-semibold hover:bg-yellow-600 transition-colors">
-                Post Surplus Food →
+                <Link
+                  to="/contribute"
+                  className="block text-center w-full bg-yellow-500 text-white py-3 rounded-xl font-semibold hover:bg-yellow-600 transition-colors"
+                >
+                  Post Surplus Food →
+                </Link>
               </button>
             </div>
             <div className="bg-orange-50 border-2 border-orange-200 rounded-2xl p-6">
@@ -149,7 +154,12 @@ function SDG2() {
                 donations? Register your need here.
               </p>
               <button className="w-full bg-orange-500 text-white py-3 rounded-xl font-semibold hover:bg-orange-600 transition-colors">
-                Request Food Support →
+                <Link
+                  to="/get-support"
+                  className="block text-center w-full bg-orange-500 text-white py-3 rounded-xl font-semibold hover:bg-orange-600 transition-colors"
+                >
+                  Request Food Support →
+                </Link>
               </button>
             </div>
           </div>
@@ -247,38 +257,61 @@ function SDG2() {
 
           {activeTab === "farmers" && (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              {[
-                {
-                  emoji: "🌾",
-                  title: "Subsidy Finder",
-                  desc: "Find agricultural subsidies available in your state based on your crop and land size",
-                  action: "Find Subsidies",
-                },
-                {
-                  emoji: "📱",
-                  title: "Mandi Prices",
-                  desc: "Check real-time market prices for your crops at nearby mandis",
-                  action: "Check Prices",
-                },
-                {
-                  emoji: "🎓",
-                  title: "Farming Training",
-                  desc: "Access free training on modern farming techniques and best practices",
-                  action: "Start Learning",
-                },
-              ].map((item, i) => (
-                <div
-                  key={i}
-                  className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 text-center"
+              <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 text-center">
+                <div className="text-4xl mb-4">🌾</div>
+                <h3 className="font-bold text-blue-900 mb-2">Subsidy Finder</h3>
+                <p className="text-gray-600 text-sm mb-5">
+                  Find agricultural subsidies available in your state based on
+                  your crop and land size
+                </p>
+                <Link
+                  to="/ai-assist"
+                  state={{
+                    initialProblem:
+                      "I am a farmer looking for agricultural subsidies available in my state",
+                  }}
+                  className="block w-full bg-yellow-500 text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-yellow-600 transition-colors"
                 >
-                  <div className="text-4xl mb-4">{item.emoji}</div>
-                  <h3 className="font-bold text-blue-900 mb-2">{item.title}</h3>
-                  <p className="text-gray-600 text-sm mb-5">{item.desc}</p>
-                  <button className="w-full bg-yellow-500 text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-yellow-600 transition-colors">
-                    {item.action}
-                  </button>
-                </div>
-              ))}
+                  Find Subsidies
+                </Link>
+              </div>
+
+              <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 text-center">
+                <div className="text-4xl mb-4">📱</div>
+                <h3 className="font-bold text-blue-900 mb-2">Mandi Prices</h3>
+                <p className="text-gray-600 text-sm mb-5">
+                  Check real-time market prices for your crops at nearby mandis
+                </p>
+                <a
+                  href="https://enam.gov.in"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block w-full bg-yellow-500 text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-yellow-600 transition-colors"
+                >
+                  Check Prices
+                </a>
+              </div>
+
+              <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 text-center">
+                <div className="text-4xl mb-4">🎓</div>
+                <h3 className="font-bold text-blue-900 mb-2">
+                  Farming Training
+                </h3>
+                <p className="text-gray-600 text-sm mb-5">
+                  Access free training on modern farming techniques and best
+                  practices
+                </p>
+                <Link
+                  to="/ai-assist"
+                  state={{
+                    initialProblem:
+                      "I want free government training resources on modern farming techniques",
+                  }}
+                  className="block w-full bg-yellow-500 text-white py-2.5 rounded-xl text-sm font-semibold hover:bg-yellow-600 transition-colors"
+                >
+                  Start Learning
+                </Link>
+              </div>
             </div>
           )}
         </div>

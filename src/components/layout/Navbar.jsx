@@ -1,6 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
+import { supabase } from "../../lib/supabase";
 
 const navLinks = [
   { label: "Home", path: "/" },
@@ -14,6 +15,39 @@ function Navbar() {
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const { user, signOut } = useAuth();
+  const [displayName, setDisplayName] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    const loadProfileName = async () => {
+      if (!user) {
+        setDisplayName("");
+        return;
+      }
+
+      const fallback =
+        user.user_metadata?.full_name ||
+        user.user_metadata?.name ||
+        user.email?.split("@")[0] ||
+        "User";
+
+      const { data } = await supabase
+        .from("profiles")
+        .select("name")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (active) {
+        setDisplayName(data?.name?.trim() || fallback);
+      }
+    };
+
+    loadProfileName();
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   return (
     <nav
@@ -93,12 +127,12 @@ function Navbar() {
           <div className="hidden md:flex items-center gap-2.5">
             {user ? (
               <>
-                <span className="text-sm text-blue-100/80 px-3">
-                  👤 {user.email.split("@")[0]}
+                <span className="text-sm text-blue-100/90 font-medium px-3">
+                  👤 {displayName || user.email?.split("@")[0]}
                 </span>
                 <button
                   onClick={signOut}
-                  className="text-sm font-medium px-4 py-2 rounded-lg transition-all duration-150"
+                  className="text-sm font-medium px-4 py-2 rounded-lg transition-all duration-150 hover:bg-white/10"
                   style={{
                     color: "rgba(186,230,253,0.8)",
                     border: "1px solid rgba(255,255,255,0.1)",
@@ -175,29 +209,52 @@ function Navbar() {
               {item.label}
             </Link>
           ))}
-          <div className="pt-3 flex gap-3">
-            <Link
-              to="/login"
-              onClick={() => setMenuOpen(false)}
-              className="flex-1 text-center py-2.5 rounded-xl text-sm font-medium text-white"
-              style={{
-                background: "rgba(255,255,255,0.08)",
-                border: "1px solid rgba(255,255,255,0.15)",
-              }}
-            >
-              Login
-            </Link>
-            <Link
-              to="/login?mode=signup"
-              onClick={() => setMenuOpen(false)}
-              className="flex-1 text-center text-white py-2.5 rounded-xl text-sm font-bold"
-              style={{
-                background: "linear-gradient(135deg, #22c55e, #10b981)",
-                boxShadow: "0 4px 15px rgba(34,197,94,0.3)",
-              }}
-            >
-              Get Started
-            </Link>
+          <div className="pt-3 flex gap-3 items-center">
+            {user ? (
+              <>
+                <span className="flex-1 text-sm text-blue-100 px-3 truncate">
+                  👤 {displayName || user.email?.split("@")[0]}
+                </span>
+                <button
+                  onClick={() => {
+                    signOut();
+                    setMenuOpen(false);
+                  }}
+                  className="px-4 py-2.5 rounded-xl text-sm font-medium text-white"
+                  style={{
+                    background: "rgba(255,255,255,0.08)",
+                    border: "1px solid rgba(255,255,255,0.15)",
+                  }}
+                >
+                  Logout
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex-1 text-center py-2.5 rounded-xl text-sm font-medium text-white"
+                  style={{
+                    background: "rgba(255,255,255,0.08)",
+                    border: "1px solid rgba(255,255,255,0.15)",
+                  }}
+                >
+                  Login
+                </Link>
+                <Link
+                  to="/login?mode=signup"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex-1 text-center text-white py-2.5 rounded-xl text-sm font-bold"
+                  style={{
+                    background: "linear-gradient(135deg, #22c55e, #10b981)",
+                    boxShadow: "0 4px 15px rgba(34,197,94,0.3)",
+                  }}
+                >
+                  Get Started
+                </Link>
+              </>
+            )}
           </div>
         </div>
       )}
